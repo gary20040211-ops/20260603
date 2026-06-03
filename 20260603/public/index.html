@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>多國電話聯絡人管理系統</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #f0f4f8;
+      color: #333;
+      min-height: 100vh;
+    }
+
+    header {
+      background: #1e3a5f;
+      color: white;
+      padding: 18px 32px;
+      font-size: 22px;
+      font-weight: bold;
+      letter-spacing: 1px;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 32px auto;
+      padding: 0 16px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 10px;
+      padding: 24px 28px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      margin-bottom: 28px;
+    }
+
+    .card h2 {
+      font-size: 16px;
+      color: #1e3a5f;
+      margin-bottom: 16px;
+      border-left: 4px solid #1e90ff;
+      padding-left: 10px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+    }
+
+    .stat-box {
+      background: #f8fbff;
+      border: 1px solid #d8e6f5;
+      border-radius: 8px;
+      padding: 14px;
+    }
+
+    .stat-title { color: #64748b; font-size: 13px; margin-bottom: 6px; }
+    .stat-value { color: #1e3a5f; font-size: 24px; font-weight: bold; }
+    .stat-detail { color: #555; font-size: 13px; margin-top: 4px; line-height: 1.5; }
+
+    .form-row {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .form-row label {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      font-size: 14px;
+      color: #555;
+      gap: 6px;
+    }
+
+    input, select, textarea {
+      padding: 10px 12px;
+      border: 1.5px solid #cdd5e0;
+      border-radius: 6px;
+      font-size: 15px;
+      transition: border 0.2s;
+      background: white;
+    }
+
+    textarea { resize: vertical; min-height: 70px; }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: #1e90ff;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+
+    button:active { transform: scale(0.97); }
+    button:hover  { opacity: 0.88; }
+
+    .btn-new    { background: #1e90ff; color: white; }
+    .btn-submit { background: #28a745; color: white; }
+    .btn-edit   { background: #fd7e14; color: white; }
+    .btn-delete { background: #dc3545; color: white; }
+    .btn-search { background: #1e3a5f; color: white; }
+    .btn-clear  { background: #64748b; color: white; }
+
+    button:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+      opacity: 1;
+    }
+
+    #statusMsg {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 6px;
+      font-size: 14px;
+      display: none;
+    }
+
+    .msg-success { background: #d4edda; color: #155724; display: block !important; }
+    .msg-error   { background: #f8d7da; color: #721c24; display: block !important; }
+    .msg-warning { background: #fff3cd; color: #856404; display: block !important; }
+
+    .mode-badge {
+      display: inline-block;
+      font-size: 12px;
+      padding: 3px 10px;
+      border-radius: 20px;
+      margin-left: 10px;
+      vertical-align: middle;
+    }
+
+    .mode-new  { background: #cce5ff; color: #004085; }
+    .mode-edit { background: #ffe5cc; color: #7a3800; }
+
+    .filter-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr auto auto;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 15px;
+    }
+
+    thead tr { background: #1e3a5f; color: white; }
+    thead th { padding: 11px 12px; text-align: left; font-weight: 600; }
+
+    tbody tr {
+      border-bottom: 1px solid #eef0f3;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    tbody tr:hover    { background: #eef4ff; }
+    tbody tr.selected { background: #d0e8ff; }
+    tbody td          { padding: 11px 12px; vertical-align: top; }
+    tbody td:first-child { color: #999; font-size: 13px; }
+
+    .empty-msg {
+      text-align: center;
+      color: #aaa;
+      padding: 30px;
+      font-size: 15px;
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #eef4ff;
+      color: #1e3a5f;
+      font-size: 12px;
+      font-weight: bold;
+    }
+
+    .note-text {
+      color: #666;
+      font-size: 13px;
+      max-width: 220px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    @media (max-width: 760px) {
+      .form-row { flex-direction: column; }
+      .filter-row { grid-template-columns: 1fr; }
+      table { font-size: 13px; }
+      thead th, tbody td { padding: 9px 8px; }
+    }
+  </style>
+</head>
+<body>
+<header>📋 多國電話聯絡人管理系統</header>
+
+<div class="container">
+  <div class="card">
+    <h2>資料統計</h2>
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="stat-title">聯絡人總數</div>
+        <div class="stat-value" id="statTotal">0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-title">國碼分布</div>
+        <div class="stat-detail" id="statCountry">尚無資料</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-title">分類分布</div>
+        <div class="stat-detail" id="statCategory">尚無資料</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>
+      資料輸入
+      <span id="modeBadge" class="mode-badge mode-new">新增模式</span>
+    </h2>
+
+    <div class="form-row">
+      <label>
+        姓名
+        <input type="text" id="inputName" placeholder="請輸入姓名" />
+      </label>
+      <label>
+        國碼
+        <select id="inputCountryCode">
+          <option value="+886">台灣 +886</option>
+          <option value="+81">日本 +81</option>
+          <option value="+82">韓國 +82</option>
+          <option value="+1">美國 / 加拿大 +1</option>
+          <option value="+86">中國 +86</option>
+          <option value="+852">香港 +852</option>
+          <option value="+65">新加坡 +65</option>
+          <option value="+60">馬來西亞 +60</option>
+          <option value="+66">泰國 +66</option>
+          <option value="+84">越南 +84</option>
+        </select>
+      </label>
+      <label>
+        電話
+        <input type="text" id="inputPhone" placeholder="台灣手機例：0912345678" />
+      </label>
+    </div>
+
+    <div class="form-row">
+      <label>
+        分類
+        <select id="inputCategory">
+          <option value="家人">家人</option>
+          <option value="朋友">朋友</option>
+          <option value="同學">同學</option>
+          <option value="老師">老師</option>
+          <option value="工作">工作</option>
+          <option value="其他" selected>其他</option>
+        </select>
+      </label>
+      <label>
+        備註
+        <textarea id="inputNote" placeholder="可輸入備註"></textarea>
+      </label>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn-new" onclick="handleNew()">＋ 新增</button>
+      <button class="btn-submit" onclick="handleSubmit()">✔ 送出</button>
+      <button class="btn-edit" id="btnEdit" onclick="handleEdit()" disabled>✏ 修改</button>
+      <button class="btn-delete" id="btnDelete" onclick="handleDelete()" disabled>✕ 刪除</button>
+    </div>
+
+    <div id="statusMsg"></div>
+  </div>
+
+  <div class="card">
+    <h2>搜尋與篩選</h2>
+    <div class="filter-row">
+      <input type="text" id="searchKeyword" placeholder="搜尋姓名、電話或備註" onkeydown="if(event.key==='Enter') loadContacts()" />
+      <select id="filterCountry">
+        <option value="">全部國碼</option>
+        <option value="+886">台灣 +886</option>
+        <option value="+81">日本 +81</option>
+        <option value="+82">韓國 +82</option>
+        <option value="+1">美國 / 加拿大 +1</option>
+        <option value="+86">中國 +86</option>
+        <option value="+852">香港 +852</option>
+        <option value="+65">新加坡 +65</option>
+        <option value="+60">馬來西亞 +60</option>
+        <option value="+66">泰國 +66</option>
+        <option value="+84">越南 +84</option>
+      </select>
+      <select id="filterCategory">
+        <option value="">全部分類</option>
+        <option value="家人">家人</option>
+        <option value="朋友">朋友</option>
+        <option value="同學">同學</option>
+        <option value="老師">老師</option>
+        <option value="工作">工作</option>
+        <option value="其他">其他</option>
+      </select>
+      <button class="btn-search" onclick="loadContacts()">搜尋</button>
+      <button class="btn-clear" onclick="clearFilters()">清除</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>聯絡人列表</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>姓名</th>
+          <th>國碼</th>
+          <th>電話</th>
+          <th>分類</th>
+          <th>備註</th>
+          <th>建立時間</th>
+        </tr>
+      </thead>
+      <tbody id="contactList">
+        <tr><td colspan="7" class="empty-msg">載入中...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+let selectedId = null;
+let currentMode = 'new';
+let pendingDuplicatePayload = null;
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#039;');
+}
+
+function showMsg(text, type = 'success') {
+  const el = document.getElementById('statusMsg');
+  el.textContent = text;
+  el.className = type === 'success' ? 'msg-success' : type === 'warning' ? 'msg-warning' : 'msg-error';
+  setTimeout(() => { el.className = ''; }, 3500);
+}
+
+function getFormData() {
+  return {
+    name: document.getElementById('inputName').value.trim(),
+    country_code: document.getElementById('inputCountryCode').value,
+    phone: document.getElementById('inputPhone').value.trim().replace(/[\s-]/g, ''),
+    category: document.getElementById('inputCategory').value,
+    note: document.getElementById('inputNote').value.trim()
+  };
+}
+
+function fillForm(contact) {
+  document.getElementById('inputName').value = contact.name || '';
+  document.getElementById('inputCountryCode').value = contact.country_code || '+886';
+  document.getElementById('inputPhone').value = contact.phone || '';
+  document.getElementById('inputCategory').value = contact.category || '其他';
+  document.getElementById('inputNote').value = contact.note || '';
+}
+
+function setMode(mode) {
+  currentMode = mode;
+  const badge = document.getElementById('modeBadge');
+  if (mode === 'edit') {
+    badge.textContent = '修改模式';
+    badge.className = 'mode-badge mode-edit';
+  } else {
+    badge.textContent = '新增模式';
+    badge.className = 'mode-badge mode-new';
+    selectedId = null;
+    pendingDuplicatePayload = null;
+    fillForm({ country_code: '+886', category: '其他' });
+    document.querySelectorAll('tbody tr').forEach(r => r.classList.remove('selected'));
+    document.getElementById('btnEdit').disabled = true;
+    document.getElementById('btnDelete').disabled = true;
+  }
+}
+
+async function loadContacts() {
+  const keyword = document.getElementById('searchKeyword').value.trim();
+  const country = document.getElementById('filterCountry').value;
+  const category = document.getElementById('filterCategory').value;
+
+  const params = new URLSearchParams();
+  if (keyword) params.append('keyword', keyword);
+  if (country) params.append('country_code', country);
+  if (category) params.append('category', category);
+
+  const res = await fetch(`/contacts?${params.toString()}`);
+  const data = await res.json();
+  const tbody = document.getElementById('contactList');
+
+  if (!Array.isArray(data) || data.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7" class="empty-msg">查無聯絡人資料</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = data.map(c => `
+    <tr data-id="${c.id}" onclick='selectRow(this, ${JSON.stringify(c).replaceAll("'", "&#039;")})'>
+      <td>#${c.id}</td>
+      <td>${escapeHtml(c.name)}</td>
+      <td>${escapeHtml(c.country_code)}</td>
+      <td>${escapeHtml(c.phone)}</td>
+      <td><span class="pill">${escapeHtml(c.category || '其他')}</span></td>
+      <td><div class="note-text" title="${escapeHtml(c.note || '')}">${escapeHtml(c.note || '')}</div></td>
+      <td>${c.created_at ? escapeHtml(c.created_at.slice(0,16)) : ''}</td>
+    </tr>
+  `).join('');
+}
+
+async function loadStats() {
+  const res = await fetch('/contacts/stats');
+  const stats = await res.json();
+
+  document.getElementById('statTotal').textContent = stats.total ?? 0;
+
+  document.getElementById('statCountry').innerHTML = stats.byCountry && stats.byCountry.length
+    ? stats.byCountry.map(item => `${escapeHtml(item.country_code)}：${item.count} 筆`).join('<br>')
+    : '尚無資料';
+
+  document.getElementById('statCategory').innerHTML = stats.byCategory && stats.byCategory.length
+    ? stats.byCategory.map(item => `${escapeHtml(item.category)}：${item.count} 筆`).join('<br>')
+    : '尚無資料';
+}
+
+function selectRow(row, contact) {
+  document.querySelectorAll('tbody tr').forEach(r => r.classList.remove('selected'));
+  row.classList.add('selected');
+  selectedId = contact.id;
+  fillForm(contact);
+  setMode('edit');
+  document.getElementById('btnEdit').disabled = false;
+  document.getElementById('btnDelete').disabled = false;
+}
+
+function handleNew() {
+  setMode('new');
+  document.getElementById('inputName').focus();
+}
+
+async function handleSubmit() {
+  const payload = getFormData();
+
+  if (!payload.name || !payload.phone) {
+    showMsg('請填寫姓名與電話', 'error');
+    return;
+  }
+
+  if (currentMode === 'new') {
+    await doCreate(payload);
+  } else {
+    await doEdit(payload);
+  }
+}
+
+async function doCreate(payload) {
+  const res = await fetch('/contacts', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  const result = await res.json();
+
+  if (res.ok) {
+    showMsg(`✅ 已新增：${payload.name}`, 'success');
+    setMode('new');
+    await refreshAll();
+    return;
+  }
+
+  if (result.code === 'DUPLICATE_NAME') {
+    const ok = confirm('此姓名已存在，可能是同名或重複新增。仍然要新增嗎？');
+    if (ok) {
+      await doCreate({ ...payload, forceDuplicateName: true });
+    } else {
+      showMsg('已取消新增', 'warning');
+    }
+    return;
+  }
+
+  showMsg(`❌ 錯誤：${result.error}`, 'error');
+}
+
+async function handleEdit() {
+  const payload = getFormData();
+  if (!selectedId) {
+    showMsg('請先點選要修改的資料列', 'error');
+    return;
+  }
+  if (!payload.name || !payload.phone) {
+    showMsg('請填寫姓名與電話', 'error');
+    return;
+  }
+  await doEdit(payload);
+}
+
+async function doEdit(payload) {
+  const res = await fetch(`/contacts/${selectedId}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  const result = await res.json();
+
+  if (res.ok) {
+    showMsg(`✅ 已修改 #${selectedId}`, 'success');
+    setMode('new');
+    await refreshAll();
+  } else {
+    showMsg(`❌ 錯誤：${result.error}`, 'error');
+  }
+}
+
+async function handleDelete() {
+  if (!selectedId) return;
+  if (!confirm(`確定要刪除 #${selectedId} 嗎？`)) return;
+
+  const res = await fetch(`/contacts/${selectedId}`, { method: 'DELETE' });
+  const result = await res.json();
+
+  if (res.ok) {
+    showMsg(`🗑 已刪除 #${selectedId}`, 'success');
+    setMode('new');
+    await refreshAll();
+  } else {
+    showMsg(`❌ 錯誤：${result.error}`, 'error');
+  }
+}
+
+function clearFilters() {
+  document.getElementById('searchKeyword').value = '';
+  document.getElementById('filterCountry').value = '';
+  document.getElementById('filterCategory').value = '';
+  loadContacts();
+}
+
+async function refreshAll() {
+  await loadContacts();
+  await loadStats();
+}
+
+refreshAll();
+</script>
+</body>
+</html>
